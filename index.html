@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Kwid Control — Acceso por Rol</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="is-logged-out">
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <div class="brand__badge" aria-hidden="true">KC</div>
+        <div>
+          <div class="brand__title-row">
+            <h1 class="brand__title" id="brand-title">Kwid Control</h1>
+            <span class="role-pill" id="role-pill" hidden>Dueño</span>
+          </div>
+          <p class="brand__subtitle" id="brand-subtitle">Renault Kwid 2022 · Medellín</p>
+        </div>
+      </div>
+      <div class="topbar__actions">
+        <button type="button" class="btn btn--sm" id="btn-demo" hidden>Cargar demo</button>
+        <button type="button" class="btn btn--sm" id="btn-theme" aria-label="Cambiar tema claro u oscuro">🌙 Oscuro</button>
+        <span class="badge badge--neutral" id="sync-pill" hidden>Local</span>
+        <button type="button" class="btn btn--sm" id="btn-logout" hidden>Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- PANTALLA DE INICIO DE SESIÓN -->
+  <section class="auth-screen" id="auth-screen" aria-labelledby="auth-heading">
+    <!-- Configuración inicial de PINes en modo local -->
+    <form class="auth-card" id="local-setup-form" hidden>
+      <div>
+        <h2 class="auth-card__title" id="auth-heading">Configura los accesos</h2>
+        <p class="auth-card__desc">Define un PIN distinto para ti (Dueño) y otro para la persona que trabaja el carro (Conductor).</p>
+      </div>
+      <label class="field">
+        <span class="field__label">PIN de Dueño (mínimo 4 dígitos)</span>
+        <input class="field__input num" type="password" inputmode="numeric" name="ownerPin" minlength="4" maxlength="20" autocomplete="new-password" required />
+      </label>
+      <label class="field">
+        <span class="field__label">PIN de Conductor (mínimo 4 dígitos)</span>
+        <input class="field__input num" type="password" inputmode="numeric" name="driverPin" minlength="4" maxlength="20" autocomplete="new-password" required />
+      </label>
+      <p class="field__error" id="local-setup-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn--primary btn--full">Guardar PINes y continuar</button>
+      <p class="auth-note">Modo local activo en este navegador. Cuando conectes Firebase en <code>config.js</code>, cada persona entrará con su correo y contraseña desde su propio dispositivo.</p>
+    </form>
+
+    <!-- Inicio de sesión local por rol + PIN -->
+    <form class="auth-card" id="local-login-form" hidden>
+      <div>
+        <h2 class="auth-card__title">Iniciar sesión</h2>
+        <p class="auth-card__desc">Selecciona tu perfil e ingresa tu PIN para entrar a Kwid Control.</p>
+      </div>
+      <div class="role-picker" role="radiogroup" aria-label="Selecciona tu rol">
+        <button type="button" class="role-option role-option--active" data-login-role="owner">
+          <span class="role-option__title">Dueño</span>
+          <span class="role-option__sub">Costos, pagos y ganancias</span>
+        </button>
+        <button type="button" class="role-option" data-login-role="driver">
+          <span class="role-option__title">Conductor</span>
+          <span class="role-option__sub">Turnos, rayas y gasolina</span>
+        </button>
+      </div>
+      <label class="field">
+        <span class="field__label" id="local-pin-label">PIN de Dueño</span>
+        <input class="field__input num" type="password" inputmode="numeric" name="pin" minlength="4" maxlength="20" autocomplete="current-password" aria-describedby="local-login-error" required />
+      </label>
+      <p class="field__error" id="local-login-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn--primary btn--full">Entrar</button>
+      <p class="auth-note">Puedes cambiar los PINes luego en <strong>Costos → Cuentas y acceso</strong>. Los registros locales permanecen en este navegador.</p>
+    </form>
+
+    <!-- Inicio de sesión Firebase (cuando config.js tiene credenciales) -->
+    <form class="auth-card" id="firebase-login-form" hidden>
+      <div>
+        <h2 class="auth-card__title">Iniciar sesión</h2>
+        <p class="auth-card__desc">Ingresa tu correo y contraseña autorizados para este vehículo.</p>
+      </div>
+      <label class="field">
+        <span class="field__label">Correo electrónico</span>
+        <input class="field__input" type="email" name="email" autocomplete="email" aria-describedby="firebase-login-error" required />
+      </label>
+      <label class="field">
+        <span class="field__label">Contraseña</span>
+        <input class="field__input" type="password" name="password" minlength="6" autocomplete="current-password" aria-describedby="firebase-login-error" required />
+      </label>
+      <p class="field__error" id="firebase-login-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn--primary btn--full">Entrar</button>
+      <p class="auth-note">Tu rol (Dueño o Conductor) se valida automáticamente según las reglas de Firebase. El acceso público está bloqueado.</p>
+    </form>
+  </section>
+
+  <!-- NAVEGACIÓN DUEÑO -->
+  <nav class="nav" id="nav-owner" aria-label="Menú del dueño" hidden>
+    <button type="button" class="nav__item nav__item--active" data-nav="summary">
+      <span class="nav__icon" aria-hidden="true">📊</span>
+      <span>Resumen</span>
+    </button>
+    <button type="button" class="nav__item" data-nav="shifts">
+      <span class="nav__icon" aria-hidden="true">📅</span>
+      <span>Turnos</span>
+    </button>
+    <button type="button" class="nav__item" data-nav="expenses">
+      <span class="nav__icon" aria-hidden="true">🧾</span>
+      <span>Gastos</span>
+    </button>
+    <button type="button" class="nav__item" data-nav="config">
+      <span class="nav__icon" aria-hidden="true">⚙️</span>
+      <span>Costos</span>
+    </button>
+  </nav>
+
+  <!-- NAVEGACIÓN CONDUCTOR -->
+  <nav class="nav" id="nav-driver" aria-label="Menú del conductor" hidden>
+    <button type="button" class="nav__item nav__item--active" data-nav="driver-home">
+      <span class="nav__icon" aria-hidden="true">🚘</span>
+      <span>Mi cuenta</span>
+    </button>
+    <button type="button" class="nav__item" data-nav="driver-records">
+      <span class="nav__icon" aria-hidden="true">📅</span>
+      <span>Registros</span>
+    </button>
+  </nav>
+
+  <main class="main" id="app-main" hidden>
+    <!-- ===================== VISTAS DUEÑO ===================== -->
+    <section class="view" id="view-summary" data-view="summary" aria-labelledby="heading-summary">
+      <div class="view-header">
+        <h2 class="view-header__title" id="heading-summary">Resumen mensual</h2>
+        <div class="month-nav" role="group" aria-label="Selector de mes">
+          <button type="button" class="btn btn--ghost" data-month-step="-1" aria-label="Mes anterior">◀</button>
+          <span class="month-nav__label" data-month-label></span>
+          <button type="button" class="btn btn--ghost" data-month-step="1" aria-label="Mes siguiente">▶</button>
+        </div>
+      </div>
+
+      <div class="notice-banner" id="owner-pending-banner" hidden>
+        <span id="owner-pending-banner-text"></span>
+        <button type="button" class="btn btn--primary btn--sm" id="btn-review-pending">Revisar ahora</button>
+      </div>
+
+      <article class="hero">
+        <div class="hero__top">
+          <div>
+            <p class="hero__eyebrow" id="hero-eyebrow">Ganancia libre real del mes</p>
+            <p class="hero__value num" id="hero-profit">$0</p>
+          </div>
+          <div class="segmented" role="group" aria-label="Modo de cálculo">
+            <button type="button" class="segmented__btn segmented__btn--active" data-profit-mode="profit">Utilidad real</button>
+            <button type="button" class="segmented__btn" data-profit-mode="cash">Flujo de caja</button>
+          </div>
+        </div>
+        <div class="hero__meta">
+          <span id="hero-explanation">Recibido − costos fijos/provisiones − gastos no provisionados</span>
+          <span class="badge badge--neutral num" id="hero-margin">Margen 0%</span>
+        </div>
+      </article>
+
+      <div class="kpi-grid">
+        <article class="kpi">
+          <p class="kpi__label">Ingresos confirmados</p>
+          <p class="kpi__value kpi__value--paid num" id="kpi-received">$0</p>
+          <p class="kpi__hint num" id="kpi-expected">Pactado: $0</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi__label">Saldo pendiente</p>
+          <p class="kpi__value kpi__value--pending num" id="kpi-pending">$0</p>
+          <p class="kpi__hint num" id="kpi-pending-hint">Incluye abonos y descuentos</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi__label">Gastos del dueño</p>
+          <p class="kpi__value kpi__value--partial num" id="kpi-owner-expenses">$0</p>
+          <p class="kpi__hint num" id="kpi-extra-expenses">No provisionados: $0</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi__label">Costos fijos y provisiones</p>
+          <p class="kpi__value num" id="kpi-provisions">$701.000</p>
+          <p class="kpi__hint">Mensual editable en Costos</p>
+        </article>
+      </div>
+
+      <div class="two-col">
+        <article class="card">
+          <div class="card__header">
+            <div>
+              <h3 class="card__title">Distribución del mes</h3>
+              <p class="card__muted">Comparación clara de entradas, reservas y ganancia</p>
+            </div>
+            <button type="button" class="btn btn--primary btn--sm" id="btn-quick-shift">+ Turno</button>
+          </div>
+          <div class="bar-list" id="breakdown-bars"></div>
+        </article>
+
+        <article class="card">
+          <div class="card__header">
+            <div>
+              <h3 class="card__title">Operación y fase de prueba</h3>
+              <p class="card__muted" id="trial-subtitle">Tarifa temporal vs. meta</p>
+            </div>
+          </div>
+          <div class="bar-list">
+            <div class="bar-row">
+              <div class="bar-row__top">
+                <span class="bar-row__label">Progreso adaptación</span>
+                <span class="num" id="trial-days-label">Día 1 de 30</span>
+              </div>
+              <div class="progress">
+                <div class="progress__fill" id="trial-progress"></div>
+              </div>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <p class="kpi__label">Km rodados (mes)</p>
+                <p class="kpi__value num" id="ops-km">0 km</p>
+              </div>
+              <div class="kpi">
+                <p class="kpi__label">Consumo prom.</p>
+                <p class="kpi__value num" id="ops-mpg">— km/gal</p>
+              </div>
+            </div>
+            <div class="sync-banner">
+              <span class="num" id="ops-fuel-diff">Balance rayas: 0 ($0)</span>
+              <button type="button" class="btn btn--primary btn--sm" data-open-whatsapp>Resumen WhatsApp</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="view-shifts" data-view="shifts" aria-labelledby="heading-shifts">
+      <div class="view-header">
+        <h2 class="view-header__title" id="heading-shifts">Turnos y liquidaciones</h2>
+        <div class="month-nav" role="group" aria-label="Selector de mes">
+          <button type="button" class="btn btn--ghost" data-month-step="-1" aria-label="Mes anterior">◀</button>
+          <span class="month-nav__label" data-month-label></span>
+          <button type="button" class="btn btn--ghost" data-month-step="1" aria-label="Mes siguiente">▶</button>
+        </div>
+      </div>
+
+      <article class="card">
+        <div class="card__header">
+          <div>
+            <h3 class="card__title">Calendario semáforo</h3>
+            <p class="card__muted">Toca cualquier día para registrar, confirmar o editar</p>
+          </div>
+          <button type="button" class="btn btn--primary btn--sm" id="btn-new-shift">+ Registrar turno</button>
+        </div>
+        <div class="calendar-legend" aria-label="Leyenda del calendario">
+          <span class="badge badge--paid">P · Pagado</span>
+          <span class="badge badge--partial">A · Abono</span>
+          <span class="badge badge--reported">R · Por confirmar</span>
+          <span class="badge badge--pending">D · Debe</span>
+          <span class="badge badge--pico_placa">PP · Pico y placa</span>
+          <span class="badge badge--workshop">T · Taller</span>
+        </div>
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+        </div>
+        <div class="calendar-grid" id="calendar-grid-owner"></div>
+      </article>
+
+      <article class="card">
+        <div class="card__header">
+          <h3 class="card__title">Registros del mes</h3>
+          <div class="filter-row" id="shift-filters" role="group" aria-label="Filtrar turnos">
+            <button type="button" class="chip chip--active" data-shift-filter="all">Todos</button>
+            <button type="button" class="chip" data-shift-filter="reported">Por confirmar</button>
+            <button type="button" class="chip" data-shift-filter="paid">Pagado</button>
+            <button type="button" class="chip" data-shift-filter="partial">Abono</button>
+            <button type="button" class="chip" data-shift-filter="pending">Debe</button>
+            <button type="button" class="chip" data-shift-filter="pico_placa">Pico y placa</button>
+            <button type="button" class="chip" data-shift-filter="workshop">Taller</button>
+          </div>
+        </div>
+        <div class="record-list" id="shifts-list-owner"></div>
+      </article>
+    </section>
+
+    <section class="view" id="view-expenses" data-view="expenses" aria-labelledby="heading-expenses">
+      <div class="view-header">
+        <h2 class="view-header__title" id="heading-expenses">Gastos y gasolina</h2>
+        <div class="month-nav" role="group" aria-label="Selector de mes">
+          <button type="button" class="btn btn--ghost" data-month-step="-1" aria-label="Mes anterior">◀</button>
+          <span class="month-nav__label" data-month-label></span>
+          <button type="button" class="btn btn--ghost" data-month-step="1" aria-label="Mes siguiente">▶</button>
+        </div>
+      </div>
+
+      <div class="segmented segmented--light" role="tablist" aria-label="Tipo de registro">
+        <button type="button" class="segmented__btn segmented__btn--active" data-owner-subtab="expense" role="tab">Gastos y aprobaciones</button>
+        <button type="button" class="segmented__btn" data-owner-subtab="fuel" role="tab">Tanqueos de gasolina</button>
+      </div>
+
+      <article class="card" id="owner-panel-expense">
+        <div class="card__header">
+          <div>
+            <h3 class="card__title">Gastos del vehículo</h3>
+            <p class="card__muted" id="expense-summary-strip">Dueño: $0 · Descuentos aprobados: $0 · Conductor: $0</p>
+          </div>
+          <button type="button" class="btn btn--primary btn--sm" id="btn-new-expense">+ Registrar gasto</button>
+        </div>
+        <div class="record-list" id="expenses-list-owner"></div>
+      </article>
+
+      <article class="card" id="owner-panel-fuel" hidden>
+        <div class="card__header">
+          <div>
+            <h3 class="card__title">Historial de gasolina</h3>
+            <p class="card__muted" id="fuel-summary-strip-owner">Total: $0 · 0 gal · Rendimiento: —</p>
+          </div>
+          <button type="button" class="btn btn--primary btn--sm" id="btn-new-fuel-owner">+ Registrar tanqueo</button>
+        </div>
+        <div class="record-list" id="fuel-list-owner"></div>
+      </article>
+    </section>
+
+    <section class="view" id="view-config" data-view="config" aria-labelledby="heading-config">
+      <div class="view-header">
+        <h2 class="view-header__title" id="heading-config">Costos, alertas y cuentas</h2>
+      </div>
+
+      <div class="two-col">
+        <article class="card">
+          <div class="card__header">
+            <div>
+              <h3 class="card__title">Costos fijos y provisiones mensuales</h3>
+              <p class="card__muted num" id="config-total-label">Total mensual: $701.000</p>
+            </div>
+          </div>
+          <form class="form-grid" id="costs-form">
+            <label class="field">
+              <span class="field__label">SOAT (prorrateo / mes)</span>
+              <input class="field__input num" type="number" min="0" step="1000" name="soat" />
+            </label>
+            <label class="field">
+              <span class="field__label">Impuesto Antioquia</span>
+              <input class="field__input num" type="number" min="0" step="1000" name="tax" />
+            </label>
+            <label class="field">
+              <span class="field__label">Seguro todo riesgo</span>
+              <input class="field__input num" type="number" min="0" step="1000" name="insurance" />
+            </label>
+            <label class="field">
+              <span class="field__label">Provisión técnico-mecánica</span>
+              <input class="field__input num" type="number" min="0" step="1000" name="rtm" />
+            </label>
+            <label class="field">
+              <span class="field__label">Aceite y filtros (por km)</span>
+              <input class="field__input num" type="number" min="0" step="1000" name="oilFilters" />
+            </label>
+            <label class="field">
+              <span class="field__label">Llantas, frenos y suspensión</span>
+              <input class="field__input num" type="number" min="0" step="1000" name="tiresBrakes" />
+            </label>
+            <label class="field">
+              <span class="field__label">GPS y rastreo satelital</span>
+              <input class="field__input num" type="number" min="0" step="1000" name="gps" />
+            </label>
+            <label class="field">
+              <span class="field__label">Cuota crédito mensual</span>
+              <input class="field__input num" type="number" min="0" step="1000" name="creditInstallment" />
+            </label>
+            <label class="field field--full">
+              <span class="field__label">Reserva de depreciación (sugerido $200.000–$250.000)</span>
+              <input class="field__input num" type="number" min="0" step="10000" name="depreciationReserve" />
+            </label>
+            <div class="field--full">
+              <button type="submit" class="btn btn--primary btn--full">Guardar costos mensuales</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="card__header">
+            <h3 class="card__title">Alertas de mantenimiento y documentos</h3>
+          </div>
+          <div class="bar-list" id="alerts-list-owner"></div>
+          <form class="form-grid mt-1" id="alerts-form">
+            <label class="field">
+              <span class="field__label">Próx. cambio aceite (km)</span>
+              <input class="field__input num" type="number" min="0" name="nextOilOdometer" />
+            </label>
+            <label class="field">
+              <span class="field__label">Próx. frenos/llantas (km)</span>
+              <input class="field__input num" type="number" min="0" name="nextBrakesOdometer" />
+            </label>
+            <label class="field">
+              <span class="field__label">Vence SOAT</span>
+              <input class="field__input" type="date" name="soatDueDate" />
+            </label>
+            <label class="field">
+              <span class="field__label">Vence Seguro</span>
+              <input class="field__input" type="date" name="insuranceDueDate" />
+            </label>
+            <label class="field">
+              <span class="field__label">Vence Impuesto</span>
+              <input class="field__input" type="date" name="taxDueDate" />
+            </label>
+            <label class="field">
+              <span class="field__label">Vence RTM</span>
+              <input class="field__input" type="date" name="rtmDueDate" />
+            </label>
+            <div class="field--full">
+              <button type="submit" class="btn btn--full">Actualizar alertas</button>
+            </div>
+          </form>
+        </article>
+      </div>
+
+      <div class="two-col">
+        <article class="card">
+          <div class="card__header">
+            <h3 class="card__title">Historial de tarifas por fecha</h3>
+          </div>
+          <p class="card__muted">Cambiar la tarifa desde una nueva fecha no altera días anteriores.</p>
+          <div class="record-list my-1" id="rates-list"></div>
+          <form class="form-grid" id="rate-form">
+            <label class="field">
+              <span class="field__label">Vigente desde</span>
+              <input class="field__input" type="date" name="effectiveFrom" required />
+            </label>
+            <label class="field">
+              <span class="field__label">Tarifa diaria (COP)</span>
+              <input class="field__input num" type="number" min="0" step="1000" name="dailyRate" required />
+            </label>
+            <label class="field field--full">
+              <span class="field__label">Nota</span>
+              <input class="field__input" type="text" name="note" placeholder="Ej: Tarifa plena tras fase de prueba" />
+            </label>
+            <div class="field--full">
+              <button type="submit" class="btn btn--primary btn--full">Agregar tarifa</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="card__header">
+            <h3 class="card__title">Vehículo y respaldo</h3>
+          </div>
+          <form class="form-grid" id="vehicle-form">
+            <label class="field">
+              <span class="field__label">Vehículo</span>
+              <input class="field__input" type="text" name="name" required />
+            </label>
+            <label class="field">
+              <span class="field__label">Placa</span>
+              <input class="field__input" type="text" name="plate" />
+            </label>
+            <label class="field">
+              <span class="field__label">Conductor actual</span>
+              <input class="field__input" type="text" name="driverName" />
+            </label>
+            <label class="field">
+              <span class="field__label">Odómetro inicial</span>
+              <input class="field__input num" type="number" min="0" name="initialOdometer" />
+            </label>
+            <label class="field">
+              <span class="field__label">Precio galón (COP)</span>
+              <input class="field__input num" type="number" min="0" name="fuelPricePerGallon" />
+            </label>
+            <label class="field">
+              <span class="field__label">Día Pico y Placa</span>
+              <select class="field__select" name="picoYPlacaDay">
+                <option value="1">Lunes</option>
+                <option value="2">Martes</option>
+                <option value="3">Miércoles</option>
+                <option value="4">Jueves</option>
+                <option value="5">Viernes</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field__label">Inicio fase prueba</span>
+              <input class="field__input" type="date" name="trialStartDate" />
+            </label>
+            <label class="field">
+              <span class="field__label">Días de prueba</span>
+              <input class="field__input num" type="number" min="1" name="trialDurationDays" />
+            </label>
+            <div class="field--full">
+              <button type="submit" class="btn btn--primary btn--full">Guardar datos del vehículo</button>
+            </div>
+          </form>
+
+          <div class="filter-row mt-1">
+            <button type="button" class="btn btn--sm" id="btn-export-csv">Exportar CSV</button>
+            <button type="button" class="btn btn--sm" id="btn-export-json">Respaldo JSON</button>
+            <label class="btn btn--sm">
+              Importar JSON
+              <input type="file" id="input-import-json" accept="application/json" hidden />
+            </label>
+          </div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card__header">
+          <div>
+            <h3 class="card__title">Cuentas y acceso</h3>
+            <p class="card__muted" id="access-mode-desc">Gestiona los PINes locales de Dueño y Conductor.</p>
+          </div>
+        </div>
+        <form class="form-grid" id="pins-form">
+          <label class="field">
+            <span class="field__label">Nuevo PIN de Dueño (opcional)</span>
+            <input class="field__input num" type="password" inputmode="numeric" name="newOwnerPin" minlength="4" maxlength="20" autocomplete="new-password" placeholder="Dejar vacío para no cambiar" />
+          </label>
+          <label class="field">
+            <span class="field__label">Nuevo PIN de Conductor (opcional)</span>
+            <input class="field__input num" type="password" inputmode="numeric" name="newDriverPin" minlength="4" maxlength="20" autocomplete="new-password" placeholder="Dejar vacío para no cambiar" />
+          </label>
+          <div class="field--full">
+            <p class="field__error" id="pins-form-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn--primary btn--sm">Actualizar PINes locales</button>
+          </div>
+        </form>
+        <div class="readonly-grid mt-1" id="firebase-role-info" hidden>
+          <div>
+            <span class="readonly-grid__label">UID Dueño</span>
+            <strong class="num" id="info-owner-uid">—</strong>
+          </div>
+          <div>
+            <span class="readonly-grid__label">UID Conductor</span>
+            <strong class="num" id="info-driver-uid">—</strong>
+          </div>
+          <div>
+            <span class="readonly-grid__label">Sesión actual</span>
+            <strong id="info-current-email">—</strong>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===================== VISTAS CONDUCTOR ===================== -->
+    <section class="view" id="view-driver-home" data-view="driver-home" aria-labelledby="heading-driver-home">
+      <div class="view-header">
+        <h2 class="view-header__title" id="heading-driver-home">Mi cuenta del carro</h2>
+        <div class="month-nav" role="group" aria-label="Selector de mes">
+          <button type="button" class="btn btn--ghost" data-month-step="-1" aria-label="Mes anterior">◀</button>
+          <span class="month-nav__label" data-month-label></span>
+          <button type="button" class="btn btn--ghost" data-month-step="1" aria-label="Mes siguiente">▶</button>
+        </div>
+      </div>
+
+      <article class="hero">
+        <div class="hero__top">
+          <div>
+            <p class="hero__eyebrow">Saldo pendiente del mes</p>
+            <p class="hero__value num" id="driver-hero-balance">$0</p>
+          </div>
+          <button type="button" class="btn btn--primary" id="btn-driver-quick-shift">+ Reportar turno</button>
+        </div>
+        <div class="hero__meta">
+          <span class="num" id="driver-hero-reported">Reportado por confirmar: $0</span>
+          <span class="badge badge--neutral num" id="driver-rate-today">Tarifa hoy: $60.000</span>
+        </div>
+      </article>
+
+      <div class="kpi-grid">
+        <article class="kpi">
+          <p class="kpi__label">Confirmado pagado</p>
+          <p class="kpi__value kpi__value--paid num" id="driver-kpi-paid">$0</p>
+          <p class="kpi__hint num" id="driver-kpi-expected">Pactado: $0</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi__label">Días del mes</p>
+          <p class="kpi__value num" id="driver-kpi-days">0</p>
+          <p class="kpi__hint" id="driver-kpi-pico">Pico y placa: 0</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi__label">Balance rayas gasolina</p>
+          <p class="kpi__value num" id="driver-kpi-bars">0 rayas</p>
+          <p class="kpi__hint num" id="driver-kpi-bars-value">Dif. aprox: $0</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi__label">Consumo prom.</p>
+          <p class="kpi__value num" id="driver-kpi-mpg">— km/gal</p>
+          <p class="kpi__hint">Con tanqueos llenos</p>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card__header">
+          <div>
+            <h3 class="card__title">Acciones rápidas</h3>
+            <p class="card__muted">Registra tu jornada o gasolina en menos de 15 segundos</p>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <button type="button" class="btn btn--primary" id="btn-driver-action-shift">+ Reportar turno</button>
+          <button type="button" class="btn" id="btn-driver-action-fuel">+ Registrar gasolina</button>
+          <button type="button" class="btn" id="btn-driver-action-expense">+ Reportar gasto</button>
+          <button type="button" class="btn" data-open-whatsapp>Resumen WhatsApp</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card__header">
+          <div>
+            <h3 class="card__title">Datos clave y vigencia del carro</h3>
+            <p class="card__muted">Solo lectura · Para tu tranquilidad en carretera</p>
+          </div>
+        </div>
+        <div class="readonly-grid" id="driver-vehicle-info"></div>
+        <div class="bar-list mt-1" id="driver-alerts-list"></div>
+      </article>
+    </section>
+
+    <section class="view" id="view-driver-records" data-view="driver-records" aria-labelledby="heading-driver-records">
+      <div class="view-header">
+        <h2 class="view-header__title" id="heading-driver-records">Mis registros</h2>
+        <div class="month-nav" role="group" aria-label="Selector de mes">
+          <button type="button" class="btn btn--ghost" data-month-step="-1" aria-label="Mes anterior">◀</button>
+          <span class="month-nav__label" data-month-label></span>
+          <button type="button" class="btn btn--ghost" data-month-step="1" aria-label="Mes siguiente">▶</button>
+        </div>
+      </div>
+
+      <div class="segmented segmented--light" role="tablist" aria-label="Secciones de registro">
+        <button type="button" class="segmented__btn segmented__btn--active" data-driver-subtab="shifts" role="tab">Turnos</button>
+        <button type="button" class="segmented__btn" data-driver-subtab="fuel" role="tab">Gasolina</button>
+        <button type="button" class="segmented__btn" data-driver-subtab="expenses" role="tab">Mis gastos</button>
+      </div>
+
+      <div id="driver-panel-shifts" class="view view--active">
+        <article class="card">
+          <div class="card__header">
+            <div>
+              <h3 class="card__title">Calendario del mes</h3>
+              <p class="card__muted">Toca un día para reportar o actualizar (los confirmados son solo lectura)</p>
+            </div>
+            <button type="button" class="btn btn--primary btn--sm" id="btn-driver-new-shift">+ Reportar turno</button>
+          </div>
+          <div class="calendar-legend">
+            <span class="badge badge--paid">P · Pagado</span>
+            <span class="badge badge--partial">A · Abono</span>
+            <span class="badge badge--reported">R · Enviado</span>
+            <span class="badge badge--pending">D · Pendiente</span>
+            <span class="badge badge--pico_placa">PP · Pico y placa</span>
+            <span class="badge badge--workshop">T · Taller</span>
+          </div>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+          </div>
+          <div class="calendar-grid" id="calendar-grid-driver"></div>
+        </article>
+        <article class="card">
+          <div class="card__header">
+            <h3 class="card__title">Detalle de turnos</h3>
+          </div>
+          <div class="record-list" id="shifts-list-driver"></div>
+        </article>
+      </div>
+
+      <article class="card" id="driver-panel-fuel" hidden>
+        <div class="card__header">
+          <div>
+            <h3 class="card__title">Mis tanqueos de gasolina</h3>
+            <p class="card__muted" id="fuel-summary-strip-driver">Total: $0 · 0 gal · Prom: —</p>
+          </div>
+          <button type="button" class="btn btn--primary btn--sm" id="btn-driver-new-fuel">+ Registrar tanqueo</button>
+        </div>
+        <div class="record-list" id="fuel-list-driver"></div>
+      </article>
+
+      <article class="card" id="driver-panel-expenses" hidden>
+        <div class="card__header">
+          <div>
+            <h3 class="card__title">Mis gastos y adelantos</h3>
+            <p class="card__muted">Los adelantos para descontar requieren aprobación del dueño.</p>
+          </div>
+          <button type="button" class="btn btn--primary btn--sm" id="btn-driver-new-expense">+ Reportar gasto</button>
+        </div>
+        <div class="record-list" id="expenses-list-driver"></div>
+      </article>
+    </section>
+  </main>
+
+  <!-- MODAL: TURNO (ADAPTADO POR ROL) -->
+  <dialog class="modal" id="shift-dialog" aria-labelledby="shift-dialog-title">
+    <form class="modal__body" id="shift-form">
+      <div class="modal__header">
+        <h2 class="modal__title" id="shift-dialog-title">Registrar turno</h2>
+        <button type="button" class="btn btn--ghost" data-close-dialog="shift-dialog" aria-label="Cerrar">✕</button>
+      </div>
+      <input type="hidden" name="id" />
+      <div class="form-grid">
+        <label class="field">
+          <span class="field__label">Fecha</span>
+          <input class="field__input" type="date" name="date" required />
+        </label>
+        <label class="field">
+          <span class="field__label">Estado</span>
+          <select class="field__select" name="status" id="shift-status-select"></select>
+        </label>
+        <label class="field">
+          <span class="field__label">Tarifa pactada del día</span>
+          <input class="field__input num" type="number" min="0" step="1000" name="expectedRate" required />
+        </label>
+        <label class="field" id="shift-reported-field">
+          <span class="field__label">Valor enviado / reportado</span>
+          <input class="field__input num" type="number" min="0" step="1000" name="amountReported" />
+        </label>
+        <label class="field" id="shift-owner-paid-field">
+          <span class="field__label">Valor confirmado recibido</span>
+          <input class="field__input num" type="number" min="0" step="1000" name="amountPaid" />
+        </label>
+        <label class="field">
+          <span class="field__label">Medio de pago</span>
+          <select class="field__select" name="paymentMethod">
+            <option value="Nequi">Nequi</option>
+            <option value="Efectivo">Efectivo</option>
+            <option value="Transferencia">Transferencia</option>
+            <option value="Nu">Nu / Otro</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field__label">Facturado en apps (opcional)</span>
+          <input class="field__input num" type="number" min="0" step="1000" name="driverRevenue" placeholder="Total del día" />
+        </label>
+        <label class="field">
+          <span class="field__label">Odómetro salida (km)</span>
+          <input class="field__input num" type="number" min="0" name="odoStart" />
+        </label>
+        <label class="field">
+          <span class="field__label">Odómetro llegada (km)</span>
+          <input class="field__input num" type="number" min="0" name="odoEnd" />
+        </label>
+
+        <div class="field field--full">
+          <span class="field__label">Rayas gasolina al entregar: <strong class="num" id="fuel-start-label">4 / 8</strong></span>
+          <div class="fuel-gauge" id="fuel-start-gauge" role="group" aria-label="Rayas gasolina al entregar"></div>
+          <p class="warning-note" id="fuel-start-warn" hidden>Zona de reserva (2 rayas o menos): evita rodar así para proteger la bomba.</p>
+        </div>
+
+        <div class="field field--full">
+          <span class="field__label">Rayas gasolina al recibir: <strong class="num" id="fuel-end-label">4 / 8</strong></span>
+          <div class="fuel-gauge" id="fuel-end-gauge" role="group" aria-label="Rayas gasolina al recibir"></div>
+          <p class="warning-note" id="fuel-end-warn" hidden>Zona de reserva (2 rayas o menos): evita rodar así para proteger la bomba.</p>
+        </div>
+
+        <label class="field field--full">
+          <span class="field__label">Nota rápida</span>
+          <input class="field__input" type="text" name="note" placeholder="Ej: Comprobante Nequi enviado" />
+        </label>
+      </div>
+      <p class="field__error" id="shift-form-error" role="alert" hidden></p>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--danger" id="btn-delete-shift" hidden>Eliminar</button>
+        <button type="button" class="btn" data-close-dialog="shift-dialog">Cancelar</button>
+        <button type="submit" class="btn btn--primary" id="btn-save-shift">Guardar turno</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: TURNO SOLO LECTURA (CONDUCTOR) -->
+  <dialog class="modal" id="shift-readonly-dialog" aria-labelledby="shift-ro-title">
+    <div class="modal__body">
+      <div class="modal__header">
+        <h2 class="modal__title" id="shift-ro-title">Turno confirmado</h2>
+        <button type="button" class="btn btn--ghost" data-close-dialog="shift-readonly-dialog" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="card__muted">Este turno ya fue confirmado por el dueño y no se puede modificar.</p>
+      <div class="readonly-grid" id="shift-ro-content"></div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--primary" data-close-dialog="shift-readonly-dialog">Entendido</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: GASTO -->
+  <dialog class="modal" id="expense-dialog" aria-labelledby="expense-dialog-title">
+    <form class="modal__body" id="expense-form">
+      <div class="modal__header">
+        <h2 class="modal__title" id="expense-dialog-title">Registrar gasto</h2>
+        <button type="button" class="btn btn--ghost" data-close-dialog="expense-dialog" aria-label="Cerrar">✕</button>
+      </div>
+      <input type="hidden" name="id" />
+      <input type="hidden" name="originCollection" />
+      <div class="form-grid">
+        <label class="field">
+          <span class="field__label">Fecha</span>
+          <input class="field__input" type="date" name="date" required />
+        </label>
+        <label class="field">
+          <span class="field__label">Categoría</span>
+          <select class="field__select" name="category">
+            <option value="Lavado y aseo">Lavado y aseo</option>
+            <option value="Comparendo / Pinchazo">Comparendo / Pinchazo</option>
+            <option value="Aceite y filtros">Aceite y filtros</option>
+            <option value="Frenos y llantas">Frenos y llantas</option>
+            <option value="Mecánica general">Mecánica general</option>
+            <option value="Documentos / Seguros">Documentos / Seguros</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field__label">Valor (COP)</span>
+          <input class="field__input num" type="number" min="1" step="500" name="amount" required />
+        </label>
+        <label class="field">
+          <span class="field__label">Odómetro (km)</span>
+          <input class="field__input num" type="number" min="0" name="odometer" />
+        </label>
+        <label class="field field--full">
+          <span class="field__label">¿Quién pagó / cómo se cruza?</span>
+          <select class="field__select" name="paidBy" id="expense-paidby-select"></select>
+        </label>
+        <label class="checkbox-row field--full" id="expense-provision-row">
+          <input type="checkbox" name="isProvisioned" />
+          <span>Ya está cubierto por la provisión mensual (no restarlo doble en Utilidad real)</span>
+        </label>
+        <label class="field field--full">
+          <span class="field__label">Detalle</span>
+          <input class="field__input" type="text" name="note" placeholder="Ej: Despinche llanta delantera" />
+        </label>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--danger" id="btn-delete-expense" hidden>Eliminar</button>
+        <button type="button" class="btn" data-close-dialog="expense-dialog">Cancelar</button>
+        <button type="submit" class="btn btn--primary">Guardar gasto</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: GASOLINA -->
+  <dialog class="modal" id="fuel-dialog" aria-labelledby="fuel-dialog-title">
+    <form class="modal__body" id="fuel-form">
+      <div class="modal__header">
+        <h2 class="modal__title" id="fuel-dialog-title">Registrar tanqueo</h2>
+        <button type="button" class="btn btn--ghost" data-close-dialog="fuel-dialog" aria-label="Cerrar">✕</button>
+      </div>
+      <input type="hidden" name="id" />
+      <div class="form-grid">
+        <label class="field">
+          <span class="field__label">Fecha</span>
+          <input class="field__input" type="date" name="date" required />
+        </label>
+        <label class="field">
+          <span class="field__label">Valor pagado (COP)</span>
+          <input class="field__input num" type="number" min="1" step="500" name="amount" required />
+        </label>
+        <label class="field">
+          <span class="field__label">Galones</span>
+          <input class="field__input num" type="number" min="0.1" step="0.01" name="gallons" required />
+        </label>
+        <label class="field">
+          <span class="field__label">Odómetro actual (km)</span>
+          <input class="field__input num" type="number" min="0" name="odometer" required />
+        </label>
+        <label class="field field--full" id="fuel-paidby-field">
+          <span class="field__label">Pagado por</span>
+          <select class="field__select" name="paidBy">
+            <option value="driver">Conductor</option>
+            <option value="owner">Dueño</option>
+          </select>
+        </label>
+        <label class="checkbox-row field--full">
+          <input type="checkbox" name="isFullTank" />
+          <span>Fue tanque lleno (necesario para cálculo exacto km/gal)</span>
+        </label>
+        <label class="field field--full">
+          <span class="field__label">Nota</span>
+          <input class="field__input" type="text" name="note" placeholder="Ej: Estación Terpel Santa Cruz" />
+        </label>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--danger" id="btn-delete-fuel" hidden>Eliminar</button>
+        <button type="button" class="btn" data-close-dialog="fuel-dialog">Cancelar</button>
+        <button type="submit" class="btn btn--primary">Guardar tanqueo</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: WHATSAPP -->
+  <dialog class="modal" id="whatsapp-dialog" aria-labelledby="whatsapp-dialog-title">
+    <div class="modal__body">
+      <div class="modal__header">
+        <h2 class="modal__title" id="whatsapp-dialog-title">Resumen para WhatsApp</h2>
+        <button type="button" class="btn btn--ghost" data-close-dialog="whatsapp-dialog" aria-label="Cerrar">✕</button>
+      </div>
+      <label class="field">
+        <span class="field__label">Mensaje listo para enviar</span>
+        <textarea class="field__textarea" id="whatsapp-text" rows="11"></textarea>
+      </label>
+      <div class="modal__footer">
+        <button type="button" class="btn" id="btn-copy-whatsapp">Copiar texto</button>
+        <a class="btn btn--primary" id="link-open-whatsapp" target="_blank" rel="noopener noreferrer">Abrir en WhatsApp</a>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
