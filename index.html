@@ -336,39 +336,39 @@
           <form class="form-grid" id="costs-form">
             <label class="field">
               <span class="field__label">SOAT (prorrateo / mes)</span>
-              <input class="field__input num" type="number" min="0" step="1000" name="soat" />
+              <input class="field__input num" type="number" min="0" name="soat"  step="any"/>
             </label>
             <label class="field">
               <span class="field__label">Impuesto Antioquia</span>
-              <input class="field__input num" type="number" min="0" step="1000" name="tax" />
+              <input class="field__input num" type="number" min="0" name="tax"  step="any"/>
             </label>
             <label class="field">
               <span class="field__label">Seguro todo riesgo</span>
-              <input class="field__input num" type="number" min="0" step="1000" name="insurance" />
+              <input class="field__input num" type="number" min="0" name="insurance"  step="any"/>
             </label>
             <label class="field">
               <span class="field__label">Provisión técnico-mecánica</span>
-              <input class="field__input num" type="number" min="0" step="1000" name="rtm" />
+              <input class="field__input num" type="number" min="0" name="rtm"  step="any"/>
             </label>
             <label class="field">
               <span class="field__label">Aceite y filtros (por km)</span>
-              <input class="field__input num" type="number" min="0" step="1000" name="oilFilters" />
+              <input class="field__input num" type="number" min="0" name="oilFilters"  step="any"/>
             </label>
             <label class="field">
               <span class="field__label">Llantas, frenos y suspensión</span>
-              <input class="field__input num" type="number" min="0" step="1000" name="tiresBrakes" />
+              <input class="field__input num" type="number" min="0" name="tiresBrakes"  step="any"/>
             </label>
             <label class="field">
               <span class="field__label">GPS y rastreo satelital</span>
-              <input class="field__input num" type="number" min="0" step="1000" name="gps" />
+              <input class="field__input num" type="number" min="0" name="gps"  step="any"/>
             </label>
             <label class="field">
               <span class="field__label">Cuota crédito mensual</span>
-              <input class="field__input num" type="number" min="0" step="1000" name="creditInstallment" />
+              <input class="field__input num" type="number" min="0" name="creditInstallment"  step="any"/>
             </label>
             <label class="field field--full">
               <span class="field__label">Reserva de depreciación (sugerido $200.000–$250.000)</span>
-              <input class="field__input num" type="number" min="0" step="10000" name="depreciationReserve" />
+              <input class="field__input num" type="number" min="0" name="depreciationReserve"  step="any"/>
             </label>
             <div class="field--full">
               <button type="submit" class="btn btn--primary btn--full">Guardar costos mensuales</button>
@@ -384,11 +384,11 @@
           <form class="form-grid mt-1" id="alerts-form">
             <label class="field">
               <span class="field__label">Próx. cambio aceite (km)</span>
-              <input class="field__input num" type="number" min="0" name="nextOilOdometer" />
+              <input class="field__input num" type="number" min="0" name="nextOilOdometer"  step="any"/>
             </label>
             <label class="field">
               <span class="field__label">Próx. frenos/llantas (km)</span>
-              <input class="field__input num" type="number" min="0" name="nextBrakesOdometer" />
+              <input class="field__input num" type="number" min="0" name="nextBrakesOdometer"  step="any"/>
             </label>
             <label class="field">
               <span class="field__label">Vence SOAT</span>
@@ -427,7 +427,7 @@
             </label>
             <label class="field">
               <span class="field__label">Tarifa diaria (COP)</span>
-              <input class="field__input num" type="number" min="0" step="1000" name="dailyRate" required />
+              <input class="field__input num" type="number" min="0" name="dailyRate" required  step="any"/>
             </label>
             <label class="field field--full">
               <span class="field__label">Nota</span>
@@ -458,11 +458,11 @@
             </label>
             <label class="field">
               <span class="field__label">Odómetro inicial</span>
-              <input class="field__input num" type="number" min="0" name="initialOdometer" />
+              <input class="field__input num" type="number" min="0" name="initialOdometer"  step="any"/>
             </label>
             <label class="field">
               <span class="field__label">Precio galón (COP)</span>
-              <input class="field__input num" type="number" min="0" name="fuelPricePerGallon" />
+              <input class="field__input num" type="number" min="0" name="fuelPricePerGallon"  step="any"/>
             </label>
             <label class="field">
               <span class="field__label">Día Pico y Placa</span>
@@ -480,7 +480,7 @@
             </label>
             <label class="field">
               <span class="field__label">Días de prueba</span>
-              <input class="field__input num" type="number" min="1" name="trialDurationDays" />
+              <input class="field__input num" type="number" min="1" name="trialDurationDays"  step="any"/>
             </label>
             <div class="field--full">
               <button type="submit" class="btn btn--primary btn--full">Guardar datos del vehículo</button>
@@ -700,15 +700,15 @@
         </label>
         <label class="field">
           <span class="field__label">Tarifa pactada del día</span>
-          <input class="field__input num" type="number" min="0" step="1000" name="expectedRate" required />
+          <input class="field__input num" type="number" min="0" name="expectedRate" required  step="any"/>
         </label>
         <label class="field" id="shift-reported-field">
           <span class="field__label">Valor enviado / reportado</span>
-          <input class="field__input num" type="number" min="0" step="1000" name="amountReported" />
+          <input class="field__input num" type="number" min="0" name="amountReported"  step="any"/>
         </label>
         <label class="field" id="shift-owner-paid-field">
           <span class="field__label">Valor confirmado recibido</span>
-          <input class="field__input num" type="number" min="0" step="1000" name="amountPaid" />
+          <input class="field__input num" type="number" min="0" name="amountPaid"  step="any"/>
         </label>
         <label class="field">
           <span class="field__label">Medio de pago</span>
@@ -721,15 +721,15 @@
         </label>
         <label class="field">
           <span class="field__label">Facturado en apps (opcional)</span>
-          <input class="field__input num" type="number" min="0" step="1000" name="driverRevenue" placeholder="Total del día" />
+          <input class="field__input num" type="number" min="0" name="driverRevenue" placeholder="Total del día"  step="any"/>
         </label>
         <label class="field">
           <span class="field__label">Odómetro salida (km)</span>
-          <input class="field__input num" type="number" min="0" name="odoStart" />
+          <input class="field__input num" type="number" min="0" name="odoStart"  step="any"/>
         </label>
         <label class="field">
           <span class="field__label">Odómetro llegada (km)</span>
-          <input class="field__input num" type="number" min="0" name="odoEnd" />
+          <input class="field__input num" type="number" min="0" name="odoEnd"  step="any"/>
         </label>
 
         <div class="field field--full">
@@ -801,11 +801,11 @@
         </label>
         <label class="field">
           <span class="field__label">Valor (COP)</span>
-          <input class="field__input num" type="number" min="1" step="500" name="amount" required />
+          <input class="field__input num" type="number" min="1" name="amount" required  step="any"/>
         </label>
         <label class="field">
           <span class="field__label">Odómetro (km)</span>
-          <input class="field__input num" type="number" min="0" name="odometer" />
+          <input class="field__input num" type="number" min="0" name="odometer"  step="any"/>
         </label>
         <label class="field field--full">
           <span class="field__label">¿Quién pagó / cómo se cruza?</span>
@@ -843,15 +843,15 @@
         </label>
         <label class="field">
           <span class="field__label">Valor pagado (COP)</span>
-          <input class="field__input num" type="number" min="1" step="500" name="amount" required />
+          <input class="field__input num" type="number" min="1" name="amount" required  step="any"/>
         </label>
         <label class="field">
           <span class="field__label">Galones</span>
-          <input class="field__input num" type="number" min="0.1" step="0.01" name="gallons" required />
+          <input class="field__input num" type="number" min="0.1" name="gallons" required  step="any"/>
         </label>
         <label class="field">
           <span class="field__label">Odómetro actual (km)</span>
-          <input class="field__input num" type="number" min="0" name="odometer" required />
+          <input class="field__input num" type="number" min="0" name="odometer" required  step="any"/>
         </label>
         <label class="field field--full" id="fuel-paidby-field">
           <span class="field__label">Pagado por</span>
